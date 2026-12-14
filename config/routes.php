@@ -193,6 +193,19 @@ $router->post('/school/finance/sponsorships/schemes/save',   ['SponsorshipContro
 $router->post('/school/finance/sponsorships/sponsor',        ['SponsorshipController', 'sponsor']);
 $router->post('/school/finance/sponsorships/{id}/end',       ['SponsorshipController', 'end']);
 $router->get('/school/finance/sponsorships/{id}',            ['SponsorshipController', 'show']);
+// ── ACCOUNTS: where the school's money actually sits ─────────────
+// Literal paths first, so /accounts/transactions isn't eaten by /accounts/{id}.
+$router->get('/school/finance/accounts',                     ['AccountController', 'index']);
+$router->get('/school/finance/accounts/transactions',        ['AccountController', 'transactions']);
+$router->get('/school/finance/accounts/balance-sheet',       ['AccountController', 'balanceSheet']);
+$router->get('/school/finance/accounts/export',              ['AccountController', 'export']);
+$router->get('/school/finance/accounts/print',               ['AccountController', 'printable']);
+$router->post('/school/finance/accounts/save',               ['AccountController', 'save']);
+$router->post('/school/finance/accounts/transfer',           ['AccountController', 'transfer']);
+$router->post('/school/finance/accounts/transfers/{id}/cancel', ['AccountController', 'cancelTransfer']);
+$router->post('/school/finance/accounts/{id}/toggle',        ['AccountController', 'toggle']);
+$router->get('/school/finance/accounts/{id}',                ['AccountController', 'statement']);
+
 $router->get('/school/finance/settings',                     ['FinanceSettingsController', 'index']);
 $router->post('/school/finance/settings/save',               ['FinanceSettingsController', 'save']);
 $router->post('/school/finance/settings/categories',         ['FinanceSettingsController', 'saveCategories']);
@@ -217,7 +230,7 @@ $router->post('/school/finance/bus-billing/generate', ['BusBillingController', '
 // bookmarks land on the page that does the same job now.
 foreach (['/school/finance/invoices', '/school/finance/invoices/create', '/school/finance/invoices/{id}/print', '/school/finance/payments',
           '/school/finance/fees', '/school/finance/collection', '/school/finance/reports', '/school/finance/reports/print',
-          '/school/finance/accounts', '/school/finance/accounts/{id}/statement', '/school/finance/arrears', '/school/finance/scholarships',
+          '/school/finance/arrears', '/school/finance/scholarships',
           '/school/hr/payroll', '/school/hr/payroll/{id}/payslip'] as $legacy) {
     $router->get($legacy, ['FinancialRecordsController', 'legacy']);
 }

@@ -249,14 +249,10 @@ class FinancialRecordsController extends FinanceBaseController {
             '/school/finance/collection' => '/school/finance/arrears-collection',
             '/school/finance/arrears' => '/school/finance/arrears-collection',
             '/school/finance/reports' => '/school/finance/profit-loss',
-            '/school/finance/accounts' => '/school/finance/statements',
             '/school/finance/scholarships' => '/school/finance/billing',
         ];
         foreach ($map as $old => $new) {
-            if (str_contains($path, $old)) {
-                if ($id !== '' && $old === '/school/finance/accounts') { $new .= '?student=' . (int)$id; }
-                $this->redirect($new);
-            }
+            if (str_contains($path, $old)) { $this->redirect($new); }
         }
         $this->redirect('/school/finance');
     }

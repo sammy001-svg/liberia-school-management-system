@@ -13,7 +13,13 @@ class FinanceSettingsController extends FinanceBaseController {
                 "SELECT c.*, (SELECT COUNT(*) FROM {$table} t WHERE t.tenant_id=c.tenant_id AND t.category=c.name) AS uses
                  FROM finance_categories c WHERE c.tenant_id=? AND c.kind=? ORDER BY c.is_active DESC, c.name", [$this->tid, $kind]);
         }
-        $this->financeView('finance_settings', ['pageTitle' => 'Finance Settings', 'cats' => $cats, 'types' => $this->studentTypes(false)]);
+        $this->financeView('finance_settings', [
+            'pageTitle' => 'Finance Settings',
+            'cats'      => $cats,
+            'types'     => $this->studentTypes(false),
+            // The accounts the school keeps its money in, set up from this page.
+            'accounts'  => Accounts::all($this->db, $this->tid),
+        ]);
     }
 
     public function save(): void {

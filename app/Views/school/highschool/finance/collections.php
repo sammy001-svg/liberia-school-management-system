@@ -105,6 +105,7 @@ $typeLabel = ['student' => 'Student', 'parent' => 'Parent', 'staff' => 'Staff', 
             <input type="text" name="category" class="form-control" list="colCats" maxlength="120" required placeholder="Choose or type a new one">
             <datalist id="colCats"><?php foreach ($categories as $c): ?><option value="<?= htmlspecialchars($c) ?>"><?php endforeach; ?></datalist></div>
           <div class="form-group"><label class="form-label">Payment Method</label><select name="method" class="form-control"><?php foreach (Finance::PAYMENT_METHODS as $k => $l): ?><option value="<?= $k ?>"><?= $l ?></option><?php endforeach; ?></select></div>
+          <?php $accountLabel = 'Deposited into'; require ROOT_DIR . '/app/Views/school/highschool/finance/partials/account_picker.php'; ?>
         </div>
         <div class="form-row">
           <div class="form-group"><label class="form-label">Amount *</label>

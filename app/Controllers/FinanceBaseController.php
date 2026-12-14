@@ -1,6 +1,7 @@
 <?php
 require_once ROOT_DIR . '/core/Controller.php';
 require_once ROOT_DIR . '/app/Services/Finance.php';
+require_once ROOT_DIR . '/app/Services/Accounts.php';
 
 /**
  * Shared plumbing for the financial system's screens: the school, its finance settings,
@@ -51,9 +52,17 @@ abstract class FinanceBaseController extends Controller {
         return Finance::currencies($this->settings);
     }
 
+    /** The accounts a form can pay into or out of, as id => label. */
+    protected function accountOptions(): array {
+        return Accounts::options($this->db, $this->tid);
+    }
+
     protected function financeView(string $view, array $data): void {
         $this->view('school/highschool/finance/' . $view, $data + [
             'panelType' => 'school',
+            // Every money form offers the same account picker, so wherever money is
+            // recorded the school can say which account it landed in or came out of.
+            'accountOptions' => $this->accountOptions(),
             'tenant' => $this->db->fetchOne("SELECT * FROM tenants WHERE id=?", [$this->tid]),
             'finSettings' => $this->settings,
             'currencies' => $this->currencies(),

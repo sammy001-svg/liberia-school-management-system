@@ -63,7 +63,7 @@ $money = fn($n) => $cur . ' ' . number_format((float)$n, 2);
 <body>
 
 <div class="toolbar">
-  <a href="<?= $cfg['url'] ?>/school/finance/accounts">&larr; Back to student accounts</a>
+  <a href="<?= $cfg['url'] ?>/school/finance/statements">&larr; Back to student accounts</a>
   <button onclick="window.print()">Print / Save as PDF</button>
 </div>
 

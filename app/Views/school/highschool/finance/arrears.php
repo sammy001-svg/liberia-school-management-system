@@ -6,7 +6,7 @@
     <div class="page-header-title">Arrears &amp; Aging</div>
     <div class="page-header-sub">Outstanding balances by how long they have been owed</div>
   </div>
-  <a href="<?= $cfg['url'] ?>/school/finance/accounts" class="btn btn-outline">← Student Accounts</a>
+  <a href="<?= $cfg['url'] ?>/school/finance/statements" class="btn btn-outline">← Student Accounts</a>
 </div>
 
 <div class="stat-grid">
@@ -67,7 +67,7 @@
           <td><?= $r['d60'] > 0.009 ? '<span class="badge badge-warning">'.$money($r['d60']).'</span>' : '—' ?></td>
           <td><?= $r['d90'] > 0.009 ? '<span class="badge badge-danger">'.$money($r['d90']).'</span>' : '—' ?></td>
           <td class="fw-600"><?= $money($r['total']) ?></td>
-          <td><a href="<?= $cfg['url'] ?>/school/finance/accounts/<?= $r['student_id'] ?>/statement" target="_blank" class="btn btn-sm btn-outline">Statement</a></td>
+          <td><a href="<?= $cfg['url'] ?>/school/finance/statements?student=<?= $r['student_id'] ?>" target="_blank" class="btn btn-sm btn-outline">Statement</a></td>
         </tr>
         <?php endforeach; ?>
         <?php if(empty($rows)): ?>

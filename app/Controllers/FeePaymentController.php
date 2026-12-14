@@ -97,6 +97,7 @@ class FeePaymentController extends FinanceBaseController {
         $id = Finance::recordPayment($this->db, $this->tid, (int)$invoice['id'], $amount, [
             'method' => $method, 'reference' => $reference ?: null, 'notes' => trim($_POST['comment'] ?? '') ?: null,
             'payment_date' => $date, 'receipt_file' => $file, 'sponsorship_id' => $sponsorshipId ?: null,
+            'account_id' => Accounts::chosen($this->db, $this->tid, $_POST['account_id'] ?? 0),
         ]);
         $status = $this->db->fetchOne("SELECT status FROM payments WHERE id=?", [$id])['status'] ?? 'active';
         $this->flash('success', $status === 'pending'

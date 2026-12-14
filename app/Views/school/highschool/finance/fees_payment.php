@@ -114,6 +114,7 @@ $justPaid = (int)($_GET['receipt'] ?? 0);
           </div>
           <div class="form-group"><label class="form-label">Payment Method *</label>
             <select name="method" id="payMethod" class="form-control"><?php foreach (Finance::PAYMENT_METHODS as $k => $l): ?><option value="<?= $k ?>"><?= $l ?></option><?php endforeach; ?></select></div>
+          <?php $accountLabel = 'Deposited into'; $accountHint = 'Which of the school\'s accounts this money went into.'; require ROOT_DIR . '/app/Views/school/highschool/finance/partials/account_picker.php'; ?>
           <div class="form-group" id="refWrap" style="display:none;"><label class="form-label" id="refLabel">Reference *</label><input type="text" name="reference" class="form-control" maxlength="150"></div>
           <div class="form-group"><label class="form-label">Payment Date *</label><input type="date" name="payment_date" class="form-control" value="<?= date('Y-m-d') ?>" max="<?= date('Y-m-d') ?>" required></div>
           <div class="form-group"><label class="form-label">Comment</label><textarea name="comment" class="form-control" rows="2"></textarea></div>

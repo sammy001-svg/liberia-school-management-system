@@ -84,10 +84,11 @@ class ExpenseController extends FinanceBaseController {
         if ($errors) { $this->failValidation($errors, '/school/finance/expenses'); }
         $pending = $this->settings['expense_approval'] === '1' && !Finance::canApprove();
         $this->db->insert(
-            "INSERT INTO expenses (tenant_id,payee,payee_user_id,category,amount,currency,expense_date,method,reference,description,academic_year_id,status,recorded_by)
-             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "INSERT INTO expenses (tenant_id,payee,payee_user_id,category,amount,currency,expense_date,method,reference,description,academic_year_id,status,recorded_by,account_id)
+             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             [$this->tid, $d['payee'], $d['payee_user_id'], $d['category'], $d['amount'], $d['currency'], $d['expense_date'], $d['method'],
-             $d['reference'], $d['description'], $d['academic_year_id'], $pending ? 'pending' : 'active', $_SESSION['user_id'] ?? null]);
+             $d['reference'], $d['description'], $d['academic_year_id'], $pending ? 'pending' : 'active', $_SESSION['user_id'] ?? null,
+             Accounts::chosen($this->db, $this->tid, $_POST['account_id'] ?? 0)]);
         $this->flash('success', $pending ? 'Expense recorded and sent for approval.' : 'Expense of ' . Finance::money($d['amount'], $d['currency']) . ' recorded.');
         $this->redirect('/school/finance/expenses');
     }

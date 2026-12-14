@@ -23,7 +23,7 @@
 class Finance {
     public const CURRENCIES = ['LRD' => 'L$', 'USD' => 'US$'];
 
-    private const SCHEMA_VERSION = 5;
+    private const SCHEMA_VERSION = 6;
 
     public const DEFAULT_STUDENT_TYPES = [
         'Regular', 'Admin. Ward', 'Discount on Tuition', 'Full Scholarship', 'Partial Scholarship',
@@ -255,6 +255,52 @@ class Finance {
         $db->execute("ALTER TABLE invoices MODIFY COLUMN amount_due DECIMAL(14,2) NOT NULL");
         $db->execute("ALTER TABLE invoices MODIFY COLUMN amount_paid DECIMAL(14,2) DEFAULT 0.00");
         $db->execute("UPDATE payments SET payment_date = DATE(paid_at) WHERE payment_date IS NULL");
+
+        // ── Where the money sits ──────────────────────────────────────────────
+        // Every figure the school reports is money in some real account: a bank
+        // account, the cash box, a mobile-money wallet. An account is per currency,
+        // because a balance mixing L$ and US$ would mean nothing.
+        $db->execute("CREATE TABLE IF NOT EXISTS finance_accounts (
+            id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, tenant_id INT UNSIGNED NOT NULL,
+            name VARCHAR(120) NOT NULL,
+            account_type ENUM('bank','cash','mobile_money','other') NOT NULL DEFAULT 'bank',
+            currency CHAR(3) NOT NULL DEFAULT 'LRD',
+            bank_name VARCHAR(120) DEFAULT NULL, account_number VARCHAR(60) DEFAULT NULL,
+            opening_balance DECIMAL(14,2) NOT NULL DEFAULT 0.00,
+            opening_date DATE DEFAULT NULL,
+            notes VARCHAR(255) DEFAULT NULL,
+            is_active TINYINT(1) NOT NULL DEFAULT 1,
+            sort_order SMALLINT NOT NULL DEFAULT 0,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE KEY uniq_account_name (tenant_id, name),
+            KEY idx_accounts_tenant (tenant_id, is_active, sort_order),
+            FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE) $engine");
+
+        // Money moved between the school's own accounts. One row, two sides: it
+        // leaves one account and lands in the other, so the pair always agrees.
+        $db->execute("CREATE TABLE IF NOT EXISTS account_transfers (
+            id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, tenant_id INT UNSIGNED NOT NULL,
+            from_account_id INT UNSIGNED NOT NULL, to_account_id INT UNSIGNED NOT NULL,
+            amount DECIMAL(14,2) NOT NULL, currency CHAR(3) NOT NULL DEFAULT 'LRD',
+            transfer_date DATE NOT NULL, reference VARCHAR(60) DEFAULT NULL,
+            notes VARCHAR(255) DEFAULT NULL,
+            status ENUM('active','cancelled') NOT NULL DEFAULT 'active',
+            cancelled_at DATETIME DEFAULT NULL, cancelled_by INT UNSIGNED DEFAULT NULL,
+            cancel_reason VARCHAR(255) DEFAULT NULL,
+            recorded_by INT UNSIGNED DEFAULT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            KEY idx_transfers_period (tenant_id, transfer_date),
+            KEY idx_transfers_from (tenant_id, from_account_id),
+            KEY idx_transfers_to (tenant_id, to_account_id),
+            FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE,
+            FOREIGN KEY (from_account_id) REFERENCES finance_accounts(id),
+            FOREIGN KEY (to_account_id) REFERENCES finance_accounts(id)) $engine");
+
+        // Which account each movement of money went into or came out of. Left null
+        // on everything recorded before the school set its accounts up, so old
+        // entries stay readable and simply show as unassigned.
+        foreach (['payments', 'incomes', 'expenses'] as $t) {
+            self::addColumns($db, $t, ['account_id' => 'INT UNSIGNED DEFAULT NULL']);
+        }
 
         // Bills typed into the wrong list bill the wrong children: an "…Old Student" fee sitting
         // in the New Students list charges every new student for it. Put them where they belong
@@ -616,11 +662,12 @@ class Finance {
         }
         $date = $data['payment_date'] ?? date('Y-m-d');
         $paymentId = (int)$db->insert(
-            "INSERT INTO payments (tenant_id,invoice_id,amount,currency,method,reference,received_by,notes,paid_at,payment_date,status,is_arrears,receipt_file,sponsorship_id)
-             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "INSERT INTO payments (tenant_id,invoice_id,amount,currency,method,reference,received_by,notes,paid_at,payment_date,status,is_arrears,receipt_file,sponsorship_id,account_id)
+             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             [$tid, $invoiceId, round($amount, 2), $inv['currency'] ?: $settings['default_currency'], $data['method'] ?? 'cash',
              $data['reference'] ?? null, $_SESSION['user_id'] ?? null, $data['notes'] ?? null, $date . ' ' . date('H:i:s'), $date,
-             $pending ? 'pending' : 'active', $isArrears, $data['receipt_file'] ?? null, $data['sponsorship_id'] ?? null]
+             $pending ? 'pending' : 'active', $isArrears, $data['receipt_file'] ?? null, $data['sponsorship_id'] ?? null,
+             $data['account_id'] ?? null]
         );
         if (!$pending) { self::applyPayment($db, $tid, $paymentId); }
         return $paymentId;

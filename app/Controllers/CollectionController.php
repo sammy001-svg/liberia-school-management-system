@@ -75,12 +75,13 @@ class CollectionController extends FinanceBaseController {
         $yearId = (int)($this->db->fetchOne("SELECT id FROM academic_years WHERE tenant_id=? AND ? BETWEEN start_date AND end_date LIMIT 1", [$this->tid, $_POST['income_date']])['id'] ?? 0);
         $balance = trim((string)($_POST['balance_owed'] ?? '')) === '' ? null : max(0, round((float)$_POST['balance_owed'], 2));
         $id = $this->db->insert(
-            "INSERT INTO incomes (tenant_id,category,description,amount,currency,income_date,source,payer_type,payer_id,balance_owed,method,reference,academic_year_id,receipt_file,recorded_by)
-             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "INSERT INTO incomes (tenant_id,category,description,amount,currency,income_date,source,payer_type,payer_id,balance_owed,method,reference,academic_year_id,receipt_file,recorded_by,account_id)
+             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             [$this->tid, $cat, trim((string)($_POST['description'] ?? '')) ?: null, round((float)$_POST['amount'], 2), $this->currencyOrDefault($_POST['currency'] ?? null),
              $_POST['income_date'], trim((string)$_POST['payer']), $type, $payerId, $balance,
              array_key_exists($_POST['method'] ?? '', Finance::PAYMENT_METHODS) ? $_POST['method'] : 'cash',
-             trim((string)($_POST['reference'] ?? '')) ?: null, $yearId ?: null, $file, $_SESSION['user_id'] ?? null]);
+             trim((string)($_POST['reference'] ?? '')) ?: null, $yearId ?: null, $file, $_SESSION['user_id'] ?? null,
+             Accounts::chosen($this->db, $this->tid, $_POST['account_id'] ?? 0)]);
         $this->flash('success', 'Collection recorded.');
         $this->redirect('/school/finance/collections?receipt=' . $id);
     }
@@ -106,11 +107,12 @@ class CollectionController extends FinanceBaseController {
         }
         // The balance payment is its own collection (so it lands on the day it was received).
         $newId = $this->db->insert(
-            "INSERT INTO incomes (tenant_id,category,description,amount,currency,income_date,source,payer_type,payer_id,balance_owed,method,reference,academic_year_id,recorded_by)
-             VALUES (?,?,?,?,?,CURDATE(),?,?,?,?,?,?,?,?)",
+            "INSERT INTO incomes (tenant_id,category,description,amount,currency,income_date,source,payer_type,payer_id,balance_owed,method,reference,academic_year_id,recorded_by,account_id)
+             VALUES (?,?,?,?,?,CURDATE(),?,?,?,?,?,?,?,?,?)",
             [$this->tid, $row['category'], 'Balance payment for #' . $row['id'] . ($row['description'] ? ' — ' . $row['description'] : ''), $amount, $row['currency'],
              $row['source'], $row['payer_type'], $row['payer_id'], null, array_key_exists($_POST['method'] ?? '', Finance::PAYMENT_METHODS) ? $_POST['method'] : 'cash',
-             trim((string)($_POST['reference'] ?? '')) ?: null, $row['academic_year_id'], $_SESSION['user_id'] ?? null]);
+             trim((string)($_POST['reference'] ?? '')) ?: null, $row['academic_year_id'], $_SESSION['user_id'] ?? null,
+             Accounts::chosen($this->db, $this->tid, $_POST['account_id'] ?? 0)]);
         $this->db->execute("UPDATE incomes SET balance_owed=? WHERE id=?", [max(0, round((float)$row['balance_owed'] - $amount, 2)), $id]);
         $this->flash('success', 'Balance payment recorded.');
         $this->redirect('/school/finance/collections?receipt=' . $newId);

@@ -83,4 +83,47 @@
   </div>
 </div>
 <?php endforeach; ?>
+
+<!-- ── The school's accounts ─────────────────────────────────────────────
+     Set up here; the balances and the history live in the Accounts module. -->
+<div class="card mt-16">
+  <div class="card-header">
+    <div><div class="card-title">&#127974; Accounts</div>
+      <div style="font-size:11.5px;color:var(--text-muted);margin-top:3px;">
+        The bank accounts, cash boxes and mobile-money wallets the school keeps its money in.
+        Once they are set up, every payment, collection and expense can say which account it went
+        into or came out of.
+      </div></div>
+    <a href="<?= $base ?>/accounts" class="btn btn-primary">Open Accounts</a>
+  </div>
+  <div class="card-body">
+    <?php if (empty($accounts)): ?>
+      <div class="form-hint" style="margin:0;">
+        No accounts yet. <a href="<?= $base ?>/accounts">Add the first one</a> &mdash; you only need its
+        name, what kind of account it is, and the currency it holds.
+      </div>
+    <?php else: ?>
+      <div class="table-wrapper">
+        <table class="table">
+          <thead><tr><th>Account</th><th>Kind</th><th>Currency</th><th>Details</th><th></th></tr></thead>
+          <tbody>
+            <?php foreach ($accounts as $a): ?>
+            <tr<?= (int)$a['is_active'] === 0 ? ' style="opacity:.55;"' : '' ?>>
+              <td class="fw-600"><?= htmlspecialchars($a['name']) ?>
+                <?php if ((int)$a['is_active'] === 0): ?><span class="badge badge-muted" style="margin-left:6px;">closed</span><?php endif; ?></td>
+              <td><?= htmlspecialchars(Accounts::TYPES[$a['account_type']] ?? $a['account_type']) ?></td>
+              <td><span class="badge badge-info"><?= htmlspecialchars($a['currency']) ?></span></td>
+              <td style="font-size:12px;color:var(--text-muted);">
+                <?= htmlspecialchars(trim(($a['bank_name'] ?? '') . ' ' . ($a['account_number'] ? '· ' . $a['account_number'] : ''))) ?>
+              </td>
+              <td style="text-align:right;"><a href="<?= $base ?>/accounts" class="btn btn-sm btn-outline">Manage</a></td>
+            </tr>
+            <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+    <?php endif; ?>
+  </div>
+</div>
+
 <?php require ROOT_DIR . '/app/Views/layouts/footer.php'; ?>
