@@ -325,8 +325,8 @@
 
 <script>
   var ACCOUNTS_BASE = '<?= $base ?>/accounts';
-  function openModal(id)  { document.getElementById(id).classList.add('active'); }
-  function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+  function openModal(id)  { document.getElementById(id).classList.add('open'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 
   function newAccount() {
     document.getElementById('accModalTitle').textContent = 'New account';
