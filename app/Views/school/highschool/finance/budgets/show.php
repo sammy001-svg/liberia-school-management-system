@@ -82,7 +82,7 @@
   <div class="table-wrapper">
     <table>
       <thead>
-        <tr><th>Type</th><th>Category</th><th>Budgeted</th><th>Actual</th><th>Variance</th><th>Progress</th><th></th></tr>
+        <tr><th>Type</th><th>Category</th><th class="num">Budgeted</th><th class="num">Actual</th><th class="num">Variance</th><th>Progress</th><th></th></tr>
       </thead>
       <tbody>
         <?php $lastGroup = null; ?>
@@ -111,9 +111,9 @@
             <?php endif; ?>
             <?php if($l['description']): ?><div style="font-size:11px;color:var(--text-muted);"><?= htmlspecialchars($l['description']) ?></div><?php endif; ?>
           </td>
-          <td><?= $money($l['budgeted_amount']) ?></td>
-          <td class="fw-600"><?= $money($l['actual']) ?></td>
-          <td style="color:<?= $favourable ? 'var(--success)' : 'var(--danger)' ?>;font-weight:600;white-space:nowrap;">
+          <td class="num"><?= $money($l['budgeted_amount']) ?></td>
+          <td class="num fw-600"><?= $money($l['actual']) ?></td>
+          <td class="num" style="color:<?= $favourable ? 'var(--success)' : 'var(--danger)' ?>;font-weight:600;">
             <?= ($l['variance'] >= 0 ? '+' : '−') ?><?= $money(abs($l['variance'])) ?>
           </td>
           <td style="min-width:120px;">
@@ -153,20 +153,20 @@
       <tfoot>
         <tr style="font-weight:700;border-top:2px solid var(--border);">
           <td colspan="2">Total Income</td>
-          <td><?= $money($totals['budget_income']) ?></td>
-          <td><?= $money($totals['actual_income']) ?></td>
+          <td class="num"><?= $money($totals['budget_income']) ?></td>
+          <td class="num"><?= $money($totals['actual_income']) ?></td>
           <td colspan="3"></td>
         </tr>
         <tr style="font-weight:700;">
           <td colspan="2">Total Outgoings (Expenditure + Other)</td>
-          <td><?= $money($totals['budget_outgoing']) ?></td>
-          <td><?= $money($totals['actual_outgoing']) ?></td>
+          <td class="num"><?= $money($totals['budget_outgoing']) ?></td>
+          <td class="num"><?= $money($totals['actual_outgoing']) ?></td>
           <td colspan="3"></td>
         </tr>
         <tr style="font-weight:800;border-top:2px solid var(--border);">
           <td colspan="2">Net</td>
-          <td><?= $money($totals['budget_net']) ?></td>
-          <td style="color:<?= $totals['actual_net'] >= 0 ? 'var(--success)' : 'var(--danger)' ?>;"><?= $money($totals['actual_net']) ?></td>
+          <td class="num"><?= $money($totals['budget_net']) ?></td>
+          <td class="num" style="color:<?= $totals['actual_net'] >= 0 ? 'var(--success)' : 'var(--danger)' ?>;"><?= $money($totals['actual_net']) ?></td>
           <td colspan="3"></td>
         </tr>
       </tfoot>
@@ -190,7 +190,7 @@
     </p>
   </div>
   <div class="table-wrapper"><table>
-    <thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Amount</th></tr></thead>
+    <thead><tr><th>Date</th><th>Category</th><th>Description</th><th class="num">Amount</th></tr></thead>
     <tbody>
       <?php foreach($incomeEntries as $e): ?>
       <tr>
@@ -200,7 +200,7 @@
           <?= htmlspecialchars($e['description'] ?? '—') ?>
           <?php if($e['source']): ?><div style="font-size:11px;color:var(--text-muted);">from <?= htmlspecialchars($e['source']) ?></div><?php endif; ?>
         </td>
-        <td class="fw-600"><?= $money($e['amount']) ?></td>
+        <td class="num fw-600"><?= $money($e['amount']) ?></td>
       </tr>
       <?php endforeach; ?>
       <?php if(empty($incomeEntries)): ?>

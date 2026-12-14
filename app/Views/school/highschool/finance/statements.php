@@ -64,30 +64,30 @@ $tabs = ['student' => 'Student Statement', 'class' => 'Class Statement'];
   <div class="card" style="margin-bottom:16px;">
     <div class="card-header"><div class="card-title">Student Bill</div></div>
     <div class="table-wrapper"><table>
-      <thead><tr><th>Description</th><th style="text-align:right;">Billed</th><th style="text-align:right;">Paid</th><th style="text-align:right;">Owed</th></tr></thead>
+      <thead><tr><th>Description</th><th class="num" style="text-align:right;">Billed</th><th class="num" style="text-align:right;">Paid</th><th class="num" style="text-align:right;">Owed</th></tr></thead>
       <tbody>
         <?php foreach ($r['bills'] as $b): $cur = $b['currency'] ?: $def; $due = (float)$b['amount_due'] - (float)$b['discount']; $owed = $b['status'] === 'waived' ? 0 : max(0, $due - (float)$b['amount_paid']);
           $tot[$cur] ??= [0, 0, 0]; $tot[$cur][0] += $due; $tot[$cur][1] += (float)$b['amount_paid']; $tot[$cur][2] += $owed; ?>
-          <tr><td><?= htmlspecialchars($b['label']) ?><?= $b['status'] === 'waived' ? ' <span class="badge badge-muted">Written off</span>' : '' ?></td><td style="text-align:right;"><?= Finance::money($due, $cur) ?></td>
-            <td style="text-align:right;"><?= (float)$b['amount_paid'] > 0 ? Finance::money($b['amount_paid'], $cur) : '—' ?></td><td style="text-align:right;<?= $owed > 0 ? 'color:var(--danger);font-weight:600;' : '' ?>"><?= $owed > 0 ? Finance::money($owed, $cur) : '—' ?></td></tr>
+          <tr><td><?= htmlspecialchars($b['label']) ?><?= $b['status'] === 'waived' ? ' <span class="badge badge-muted">Written off</span>' : '' ?></td><td class="num" style="text-align:right;"><?= Finance::money($due, $cur) ?></td>
+            <td class="num" style="text-align:right;"><?= (float)$b['amount_paid'] > 0 ? Finance::money($b['amount_paid'], $cur) : '—' ?></td><td class="num" style="text-align:right;<?= $owed > 0 ? 'color:var(--danger);font-weight:600;' : '' ?>"><?= $owed > 0 ? Finance::money($owed, $cur) : '—' ?></td></tr>
         <?php endforeach; ?>
-        <?php if (!$r['bills']): ?><tr><td colspan="4" style="color:var(--text-muted);">No bills for this year.</td></tr><?php endif; ?>
+        <?php if (!$r['bills']): ?><tr><td colspan="4" class="text-center text-muted" style="padding:18px;">No bills for this year.</td></tr><?php endif; ?>
       </tbody>
-      <tfoot><?php foreach ($tot as $cur => [$a, $p, $o]): ?><tr style="font-weight:800;"><td>Total<?= count($tot) > 1 ? " ({$cur})" : '' ?></td><td style="text-align:right;"><?= Finance::money($a, $cur) ?></td><td style="text-align:right;"><?= Finance::money($p, $cur) ?></td><td style="text-align:right;"><?= Finance::money($o, $cur) ?></td></tr><?php endforeach; ?></tfoot>
+      <tfoot><?php foreach ($tot as $cur => [$a, $p, $o]): ?><tr style="font-weight:800;"><td>Total<?= count($tot) > 1 ? " ({$cur})" : '' ?></td><td class="num" style="text-align:right;"><?= Finance::money($a, $cur) ?></td><td class="num" style="text-align:right;"><?= Finance::money($p, $cur) ?></td><td class="num" style="text-align:right;"><?= Finance::money($o, $cur) ?></td></tr><?php endforeach; ?></tfoot>
     </table></div>
   </div>
   <div class="card">
     <div class="card-header"><div class="card-title">Payment History</div></div>
     <div class="table-wrapper"><table>
-      <thead><tr><th>Date</th><th>Receipt</th><th>Description</th><th>Method</th><th style="text-align:right;">Amount</th></tr></thead>
+      <thead><tr><th>Date</th><th>Receipt</th><th>Description</th><th>Method</th><th class="num" style="text-align:right;">Amount</th></tr></thead>
       <tbody>
         <?php $ptot = []; foreach ($r['payments'] as $p): $cur = $p['currency'] ?: $def; $ptot[$cur] = ($ptot[$cur] ?? 0) + (float)$p['amount']; ?>
           <tr><td><?= date('F j, Y', strtotime($p['payment_date'] ?: $p['paid_at'])) ?></td><td>#<?= $p['id'] ?></td><td><?= htmlspecialchars($p['label']) ?><?= $p['is_arrears'] ? ' (arrears)' : '' ?></td>
-            <td><?= htmlspecialchars(Finance::PAYMENT_METHODS[$p['method']] ?? $p['method']) ?></td><td style="text-align:right;"><?= Finance::money($p['amount'], $cur) ?></td></tr>
+            <td><?= htmlspecialchars(Finance::PAYMENT_METHODS[$p['method']] ?? $p['method']) ?></td><td class="num" style="text-align:right;"><?= Finance::money($p['amount'], $cur) ?></td></tr>
         <?php endforeach; ?>
-        <?php if (!$r['payments']): ?><tr><td colspan="5" style="color:var(--text-muted);">No payments yet.</td></tr><?php endif; ?>
+        <?php if (!$r['payments']): ?><tr><td colspan="5" class="text-center text-muted" style="padding:18px;">No payments yet.</td></tr><?php endif; ?>
       </tbody>
-      <tfoot><?php foreach ($ptot as $cur => $t): ?><tr style="font-weight:800;"><td colspan="4">Total</td><td style="text-align:right;"><?= Finance::money($t, $cur) ?></td></tr><?php endforeach; ?></tfoot>
+      <tfoot><?php foreach ($ptot as $cur => $t): ?><tr style="font-weight:800;"><td colspan="4">Total</td><td class="num" style="text-align:right;"><?= Finance::money($t, $cur) ?></td></tr><?php endforeach; ?></tfoot>
     </table></div>
   </div>
 <?php endif; ?>
@@ -98,38 +98,38 @@ $tabs = ['student' => 'Student Statement', 'class' => 'Class Statement'];
     <div class="table-wrapper">
       <?php if ($r['type'] === 'history'): ?>
         <table>
-          <thead><tr><th>Date</th><th>Receipt</th><th>Student</th><th>Description</th><th>Method</th><th style="text-align:right;">Amount</th></tr></thead>
+          <thead><tr><th>Date</th><th>Receipt</th><th>Student</th><th>Description</th><th>Method</th><th class="num" style="text-align:right;">Amount</th></tr></thead>
           <tbody>
             <?php foreach ($r['history'] as $p): ?>
               <tr><td><?= date('M d, Y', strtotime($p['payment_date'] ?: $p['paid_at'])) ?></td><td>#<?= $p['id'] ?></td><td><?= htmlspecialchars($p['student_name']) ?> <span style="color:var(--text-muted);font-size:11.5px;"><?= htmlspecialchars($p['admission_no']) ?></span></td>
-                <td><?= htmlspecialchars($p['label']) ?></td><td><?= htmlspecialchars(Finance::PAYMENT_METHODS[$p['method']] ?? $p['method']) ?></td><td style="text-align:right;"><?= Finance::money($p['amount'], $p['currency'] ?: $def) ?></td></tr>
+                <td><?= htmlspecialchars($p['label']) ?></td><td><?= htmlspecialchars(Finance::PAYMENT_METHODS[$p['method']] ?? $p['method']) ?></td><td class="num" style="text-align:right;"><?= Finance::money($p['amount'], $p['currency'] ?: $def) ?></td></tr>
             <?php endforeach; ?>
-            <?php if (!$r['history']): ?><tr><td colspan="6" style="color:var(--text-muted);">No payments.</td></tr><?php endif; ?>
+            <?php if (!$r['history']): ?><tr><td colspan="6" class="text-center text-muted" style="padding:18px;">No payments.</td></tr><?php endif; ?>
           </tbody>
         </table>
       <?php elseif ($r['type'] === 'installments'): ?>
         <table>
-          <thead><tr><th>Student</th><?php foreach ($r['descriptions'] as $d): ?><th style="text-align:right;font-size:11.5px;"><?= htmlspecialchars($d) ?></th><?php endforeach; ?><th style="text-align:right;">Balance</th></tr></thead>
+          <thead><tr><th>Student</th><?php foreach ($r['descriptions'] as $d): ?><th class="num" style="text-align:right;font-size:11.5px;"><?= htmlspecialchars($d) ?></th><?php endforeach; ?><th class="num" style="text-align:right;">Balance</th></tr></thead>
           <tbody>
             <?php foreach ($r['rows'] as $row): ?>
               <tr><td><b><?= htmlspecialchars($row['name']) ?></b><br><span style="font-size:11.5px;color:var(--text-muted);"><?= htmlspecialchars($row['admission_no']) ?></span></td>
                 <?php foreach ($r['descriptions'] as $d): $x = $row['per'][$d] ?? null; ?>
-                  <td style="text-align:right;font-size:12px;"><?php if (!$x): ?><span style="color:var(--text-muted)">—</span><?php else: ?>Paid <?= Finance::money($x['paid'], $row['cur']) ?><?php if ($x['owed'] > 0): ?><br><span style="color:var(--danger);">Owes <?= Finance::money($x['owed'], $row['cur']) ?></span><?php endif; ?><?php endif; ?></td>
+                  <td class="num" style="text-align:right;font-size:12px;"><?php if (!$x): ?><span style="color:var(--text-muted)">—</span><?php else: ?>Paid <?= Finance::money($x['paid'], $row['cur']) ?><?php if ($x['owed'] > 0): ?><br><span style="color:var(--danger);">Owes <?= Finance::money($x['owed'], $row['cur']) ?></span><?php endif; ?><?php endif; ?></td>
                 <?php endforeach; ?>
-                <td style="text-align:right;font-weight:700;<?= $row['balance'] > 0 ? 'color:var(--danger);' : '' ?>"><?= Finance::money($row['balance'], $row['cur']) ?></td></tr>
+                <td class="num" style="text-align:right;font-weight:700;<?= $row['balance'] > 0 ? 'color:var(--danger);' : '' ?>"><?= Finance::money($row['balance'], $row['cur']) ?></td></tr>
             <?php endforeach; ?>
           </tbody>
         </table>
       <?php else: ?>
         <table>
-          <thead><tr><th>Student</th><th>Adm. No.</th><th>Type</th><th>New/Old</th><th style="text-align:right;">Total Billed</th><th style="text-align:right;">Total Paid</th><th style="text-align:right;">Balance</th><th>Payment Status</th></tr></thead>
+          <thead><tr><th>Student</th><th>Adm. No.</th><th>Type</th><th>New/Old</th><th class="num" style="text-align:right;">Total Billed</th><th class="num" style="text-align:right;">Total Paid</th><th class="num" style="text-align:right;">Balance</th><th>Payment Status</th></tr></thead>
           <tbody>
             <?php foreach ($r['rows'] as $row): [$bc, $bl] = $statusLbl[$row['status']]; ?>
               <tr><td class="fw-600"><?= htmlspecialchars($row['name']) ?></td><td><?= htmlspecialchars($row['admission_no']) ?></td><td><?= htmlspecialchars($row['type_name'] ?? '—') ?></td><td><?= $row['category'] === 'old' ? 'Old' : 'New' ?></td>
-                <td style="text-align:right;"><?= Finance::money($row['billed'], $row['cur']) ?></td><td style="text-align:right;"><?= Finance::money($row['paid'], $row['cur']) ?></td>
-                <td style="text-align:right;<?= $row['balance'] > 0 ? 'color:var(--danger);font-weight:700;' : '' ?>"><?= Finance::money($row['balance'], $row['cur']) ?></td><td><span class="badge <?= $bc ?>"><?= $bl ?></span></td></tr>
+                <td class="num" style="text-align:right;"><?= Finance::money($row['billed'], $row['cur']) ?></td><td class="num" style="text-align:right;"><?= Finance::money($row['paid'], $row['cur']) ?></td>
+                <td class="num" style="text-align:right;<?= $row['balance'] > 0 ? 'color:var(--danger);font-weight:700;' : '' ?>"><?= Finance::money($row['balance'], $row['cur']) ?></td><td><span class="badge <?= $bc ?>"><?= $bl ?></span></td></tr>
             <?php endforeach; ?>
-            <?php if (!$r['rows']): ?><tr><td colspan="8" style="color:var(--text-muted);">No students match.</td></tr><?php endif; ?>
+            <?php if (!$r['rows']): ?><tr><td colspan="8" style="padding:0;"><div class="empty-state"><div class="empty-state-icon">🔍</div><div class="empty-state-text">No students match that search.<br><span style="font-size:12.5px;">Try part of a name or an admission number.</span></div></div></td></tr><?php endif; ?>
           </tbody>
         </table>
       <?php endif; ?>
@@ -140,11 +140,11 @@ $tabs = ['student' => 'Student Statement', 'class' => 'Class Statement'];
     <div class="card-header"><div class="card-title">Summary Statistics</div></div>
     <div class="table-wrapper"><table>
       <tbody>
-        <tr><td>Filtered Students</td><td style="text-align:right;"><?= count($r['rows']) ?> of <?= $r['total'] ?></td></tr>
+        <tr><td>Filtered Students</td><td class="num" style="text-align:right;"><?= count($r['rows']) ?> of <?= $r['total'] ?></td></tr>
         <?php foreach ($sum as $cur => [$a, $p, $o]): ?>
-          <tr><td>Total Billed (<?= $cur ?>)</td><td style="text-align:right;"><?= Finance::money($a, $cur) ?></td></tr>
-          <tr><td>Total Paid (<?= $cur ?>)</td><td style="text-align:right;"><?= Finance::money($p, $cur) ?></td></tr>
-          <tr style="font-weight:800;"><td>Outstanding Balance (<?= $cur ?>)</td><td style="text-align:right;color:var(--danger);"><?= Finance::money($o, $cur) ?></td></tr>
+          <tr><td>Total Billed (<?= $cur ?>)</td><td class="num" style="text-align:right;"><?= Finance::money($a, $cur) ?></td></tr>
+          <tr><td>Total Paid (<?= $cur ?>)</td><td class="num" style="text-align:right;"><?= Finance::money($p, $cur) ?></td></tr>
+          <tr style="font-weight:800;"><td>Outstanding Balance (<?= $cur ?>)</td><td class="num" style="text-align:right;color:var(--danger);"><?= Finance::money($o, $cur) ?></td></tr>
         <?php endforeach; ?>
       </tbody>
     </table></div>

@@ -78,7 +78,7 @@ $statusBadge = [
   <div class="card-header"><div class="card-title">Enrolled Students (<?= count($rows) ?>)</div></div>
   <div class="table-wrapper">
     <table>
-      <thead><tr><th>Adm. No.</th><th>Student</th><th>Class</th><th>Type</th><th>New/Old</th><th>Status</th><th style="text-align:right;">Paid</th><th style="text-align:right;">Balance</th><th>Actions</th></tr></thead>
+      <thead><tr><th>Adm. No.</th><th>Student</th><th>Class</th><th>Type</th><th>New/Old</th><th>Status</th><th class="num" style="text-align:right;">Paid</th><th class="num" style="text-align:right;">Balance</th><th>Actions</th></tr></thead>
       <tbody>
         <?php foreach ($rows as $r): $cur = strtok((string)$r['currencies'], ',') ?: $def; $mixed = str_contains((string)$r['currencies'], ','); [$cls, $lbl] = $statusBadge[$r['pay_status']]; ?>
           <tr>
@@ -88,8 +88,8 @@ $statusBadge = [
             <td><?= htmlspecialchars($r['type_name'] ?? '—') ?></td>
             <td><?= $r['category'] === 'old' ? 'Old' : 'New' ?></td>
             <td><span class="badge <?= $cls ?>"><?= $lbl ?></span></td>
-            <td style="text-align:right;"><?= $mixed ? '<span title="Bills in more than one currency — see the student’s payment page">Mixed</span>' : Finance::money($r['paid'], $cur) ?></td>
-            <td style="text-align:right;<?= $r['balance'] > 0 ? 'color:var(--danger);font-weight:600;' : '' ?>"><?= $mixed ? '—' : Finance::money($r['balance'], $cur) ?></td>
+            <td class="num" style="text-align:right;"><?= $mixed ? '<span title="Bills in more than one currency — see the student’s payment page">Mixed</span>' : Finance::money($r['paid'], $cur) ?></td>
+            <td class="num" style="text-align:right;<?= $r['balance'] > 0 ? 'color:var(--danger);font-weight:600;' : '' ?>"><?= $mixed ? '—' : Finance::money($r['balance'], $cur) ?></td>
             <td>
               <div style="display:flex;gap:6px;flex-wrap:wrap;">
                 <a href="<?= $base ?>/fees-payment?student=<?= $r['student_id'] ?>&year=<?= $year['id'] ?>" class="btn btn-sm btn-success">Fees Payment</a>

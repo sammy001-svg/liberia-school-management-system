@@ -70,7 +70,7 @@
       <div class="empty-state-text">Nothing moved through this account in that period.</div>
     </div></div>
   <?php else: ?>
-  <div class="table-wrapper">
+  <div class="table-wrapper table-sticky">
     <table class="table">
       <thead>
         <tr><th>Date</th><th>Entry</th><th>Details</th><th>Reference</th>

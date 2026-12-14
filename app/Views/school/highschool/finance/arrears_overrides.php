@@ -20,11 +20,11 @@ $tabs = ['pending' => 'Pending Requests (' . (int)($counts['pending'] ?? 0) . ')
   <div class="table-wrapper">
     <?php if ($tab === 'writeoffs'): ?>
       <table>
-        <thead><tr><th>Date</th><th>Student</th><th>Year</th><th>Bill</th><th style="text-align:right;">Amount</th><th>Reason</th><th>By</th></tr></thead>
+        <thead><tr><th>Date</th><th>Student</th><th>Year</th><th>Bill</th><th class="num" style="text-align:right;">Amount</th><th>Reason</th><th>By</th></tr></thead>
         <tbody>
           <?php foreach ($rows as $w): ?>
             <tr><td style="font-size:12.5px;"><?= date('M d, Y', strtotime($w['created_at'])) ?></td><td><span class="fw-600"><?= htmlspecialchars($w['student_name']) ?></span><br><span style="font-size:11.5px;color:var(--text-muted);"><?= htmlspecialchars($w['admission_no']) ?></span></td>
-              <td><?= htmlspecialchars($w['year_name'] ?? '—') ?></td><td><?= htmlspecialchars($w['label'] ?? '—') ?></td><td style="text-align:right;font-weight:700;"><?= Finance::money($w['amount'], $w['currency']) ?></td>
+              <td><?= htmlspecialchars($w['year_name'] ?? '—') ?></td><td><?= htmlspecialchars($w['label'] ?? '—') ?></td><td class="num" style="text-align:right;font-weight:700;"><?= Finance::money($w['amount'], $w['currency']) ?></td>
               <td><?= htmlspecialchars($w['reason']) ?></td><td style="font-size:12.5px;"><?= htmlspecialchars($w['by_name'] ?? '—') ?></td></tr>
           <?php endforeach; ?>
           <?php if (!$rows): ?><tr><td colspan="7"><div class="empty-state"><div class="empty-state-text">No balances have been written off.</div></div></td></tr><?php endif; ?>

@@ -131,7 +131,7 @@ $justPaid = (int)($_GET['receipt'] ?? 0);
         <div class="card-header"><div class="card-title">Bills — <?= htmlspecialchars($year['name']) ?></div></div>
         <div class="table-wrapper">
           <table>
-            <thead><tr><th>Bill</th><th>Pay By</th><th style="text-align:right;">Amount</th><th style="text-align:right;">Paid</th><th style="text-align:right;">Balance</th><th>Status</th></tr></thead>
+            <thead><tr><th>Bill</th><th>Pay By</th><th class="num" style="text-align:right;">Amount</th><th class="num" style="text-align:right;">Paid</th><th class="num" style="text-align:right;">Balance</th><th>Status</th></tr></thead>
             <tbody>
               <?php foreach ($bills as $b): [$bc, $bl] = $billBadge[$b['status']] ?? ['badge-muted', $b['status']]; $cur = $b['currency'] ?: $def; ?>
                 <?php
@@ -148,9 +148,9 @@ $justPaid = (int)($_GET['receipt'] ?? 0);
                     <?php if ($fromOldSetup): ?><span class="badge badge-warning" title="This bill is not in the class billing setup any more — it is left from an earlier setup. It stays because money was received against it. Merge Descriptions on Billing Setup joins it to its replacement, or write off the balance.">From an earlier setup</span><?php endif; ?>
                   </td>
                   <td style="font-size:12px;color:var(--text-muted);"><?= $b['due_date'] ? date('M d, Y', strtotime($b['due_date'])) : '—' ?></td>
-                  <td style="text-align:right;"><?= Finance::money((float)$b['amount_due'] - (float)$b['discount'], $cur) ?></td>
-                  <td style="text-align:right;"><?= Finance::money($b['amount_paid'], $cur) ?></td>
-                  <td style="text-align:right;<?= $b['balance'] > 0.005 && $b['status'] !== 'waived' ? 'color:var(--danger);font-weight:600;' : '' ?>"><?= $b['status'] === 'waived' ? '—' : Finance::money(max(0, $b['balance']), $cur) ?></td>
+                  <td class="num" style="text-align:right;"><?= Finance::money((float)$b['amount_due'] - (float)$b['discount'], $cur) ?></td>
+                  <td class="num" style="text-align:right;"><?= Finance::money($b['amount_paid'], $cur) ?></td>
+                  <td class="num" style="text-align:right;<?= $b['balance'] > 0.005 && $b['status'] !== 'waived' ? 'color:var(--danger);font-weight:600;' : '' ?>"><?= $b['status'] === 'waived' ? '—' : Finance::money(max(0, $b['balance']), $cur) ?></td>
                   <td><span class="badge <?= $bc ?>"><?= $bl ?></span></td>
                 </tr>
               <?php endforeach; ?>
@@ -159,7 +159,7 @@ $justPaid = (int)($_GET['receipt'] ?? 0);
             <?php if (!empty($totals)): ?>
               <tfoot>
                 <?php foreach ($totals as $cur => $t): ?>
-                  <tr style="font-weight:700;"><td colspan="2">Total (<?= $cur ?>)</td><td style="text-align:right;"><?= Finance::money($t['billed'], $cur) ?></td><td style="text-align:right;"><?= Finance::money($t['paid'], $cur) ?></td><td style="text-align:right;color:<?= $t['balance'] > 0 ? 'var(--danger)' : 'var(--success)' ?>;"><?= Finance::money($t['balance'], $cur) ?></td><td></td></tr>
+                  <tr style="font-weight:700;"><td colspan="2">Total (<?= $cur ?>)</td><td class="num" style="text-align:right;"><?= Finance::money($t['billed'], $cur) ?></td><td class="num" style="text-align:right;"><?= Finance::money($t['paid'], $cur) ?></td><td class="num" style="text-align:right;color:<?= $t['balance'] > 0 ? 'var(--danger)' : 'var(--success)' ?>;"><?= Finance::money($t['balance'], $cur) ?></td><td></td></tr>
                 <?php endforeach; ?>
               </tfoot>
             <?php endif; ?>
@@ -176,7 +176,7 @@ $justPaid = (int)($_GET['receipt'] ?? 0);
         </div>
         <div class="table-wrapper">
           <table>
-            <thead><tr><th>ID</th><th>Date</th><th>Bill</th><th>Method</th><th style="text-align:right;">Amount</th><th>Status</th><th>Actions</th></tr></thead>
+            <thead><tr><th>ID</th><th>Date</th><th>Bill</th><th>Method</th><th class="num" style="text-align:right;">Amount</th><th>Status</th><th>Actions</th></tr></thead>
             <tbody>
               <?php foreach ($payments as $p): [$pc, $pl] = $payBadge[$p['status']] ?? ['badge-muted', $p['status']]; ?>
                 <tr style="<?= in_array($p['status'], ['cancelled', 'rejected'], true) ? 'opacity:.55;' : '' ?>">
@@ -185,7 +185,7 @@ $justPaid = (int)($_GET['receipt'] ?? 0);
                   <td><?= htmlspecialchars($p['label']) ?><?= $p['is_arrears'] ? ' <span class="badge badge-info">Arrears</span>' : '' ?>
                     <div style="font-size:11px;color:var(--text-muted);">by <?= htmlspecialchars($p['received_by_name'] ?? '—') ?><?= $p['reference'] ? ' · Ref ' . htmlspecialchars($p['reference']) : '' ?><?= $p['cancel_reason'] ? ' · ' . htmlspecialchars($p['cancel_reason']) : '' ?></div></td>
                   <td style="font-size:12.5px;"><?= htmlspecialchars(Finance::PAYMENT_METHODS[$p['method']] ?? ucfirst((string)$p['method'])) ?></td>
-                  <td style="text-align:right;font-weight:600;"><?= Finance::money($p['amount'], $p['currency'] ?: $def) ?></td>
+                  <td class="num" style="text-align:right;font-weight:600;"><?= Finance::money($p['amount'], $p['currency'] ?: $def) ?></td>
                   <td><span class="badge <?= $pc ?>"><?= $pl ?></span></td>
                   <td>
                     <div style="display:flex;gap:6px;flex-wrap:wrap;">

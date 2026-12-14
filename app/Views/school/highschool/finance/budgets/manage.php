@@ -16,7 +16,7 @@
   <div class="card-header"><div class="card-title">All Budgets (<?= count($budgets) ?>)</div></div>
   <div class="table-wrapper">
     <table>
-      <thead><tr><th>Budget</th><th>Period</th><th>Budgeted Income</th><th>Budgeted Expense</th><th>Net</th><th>Status</th><th></th></tr></thead>
+      <thead><tr><th>Budget</th><th>Period</th><th class="num">Budgeted Income</th><th class="num">Budgeted Expense</th><th class="num">Net</th><th>Status</th><th></th></tr></thead>
       <tbody>
         <?php foreach($budgets as $b): ?>
         <?php $net = (float)$b['budget_income'] - (float)$b['budget_expense']; ?>
@@ -29,9 +29,9 @@
             <?= date('d M Y', strtotime($b['period_start'])) ?>
             <div style="color:var(--text-muted);">to <?= date('d M Y', strtotime($b['period_end'])) ?></div>
           </td>
-          <td><?= $money($b['budget_income']) ?></td>
-          <td><?= $money($b['budget_expense']) ?></td>
-          <td class="fw-600" style="color:<?= $net >= 0 ? 'var(--success)' : 'var(--danger)' ?>;"><?= $money($net) ?></td>
+          <td class="num"><?= $money($b['budget_income']) ?></td>
+          <td class="num"><?= $money($b['budget_expense']) ?></td>
+          <td class="num fw-600" style="color:<?= $net >= 0 ? 'var(--success)' : 'var(--danger)' ?>;"><?= $money($net) ?></td>
           <td><span class="badge badge-<?= $b['status']==='active'?'success':($b['status']==='closed'?'muted':'warning') ?>"><?= ucfirst($b['status']) ?></span></td>
           <td>
             <div style="display:flex;gap:6px;">

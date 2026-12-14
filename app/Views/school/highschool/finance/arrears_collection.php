@@ -43,15 +43,15 @@ $justPaid = (int)($_GET['receipt'] ?? 0);
         <div class="card-header"><div class="card-title"><?= htmlspecialchars($student['name']) ?> · <?= htmlspecialchars($student['admission_no']) ?></div></div>
         <div class="table-wrapper">
           <table>
-            <thead><tr><th>Year</th><th>Bill</th><th style="text-align:right;">Amount</th><th style="text-align:right;">Paid</th><th style="text-align:right;">Balance</th><th>Actions</th></tr></thead>
+            <thead><tr><th>Year</th><th>Bill</th><th class="num" style="text-align:right;">Amount</th><th class="num" style="text-align:right;">Paid</th><th class="num" style="text-align:right;">Balance</th><th>Actions</th></tr></thead>
             <tbody>
               <?php foreach ($bills as $b): $cur = $b['currency'] ?: $def; ?>
                 <tr>
                   <td><?= htmlspecialchars($b['year_name']) ?></td>
                   <td class="fw-600"><?= htmlspecialchars($b['label']) ?></td>
-                  <td style="text-align:right;"><?= Finance::money((float)$b['amount_due'] - (float)$b['discount'], $cur) ?></td>
-                  <td style="text-align:right;"><?= Finance::money($b['amount_paid'], $cur) ?></td>
-                  <td style="text-align:right;color:var(--danger);font-weight:700;"><?= Finance::money($b['balance'], $cur) ?></td>
+                  <td class="num" style="text-align:right;"><?= Finance::money((float)$b['amount_due'] - (float)$b['discount'], $cur) ?></td>
+                  <td class="num" style="text-align:right;"><?= Finance::money($b['amount_paid'], $cur) ?></td>
+                  <td class="num" style="text-align:right;color:var(--danger);font-weight:700;"><?= Finance::money($b['balance'], $cur) ?></td>
                   <td><div style="display:flex;gap:6px;">
                     <button type="button" class="btn btn-sm btn-success" onclick='payArrears(<?= json_encode(['id' => $b['id'], 'label' => $b['year_name'] . ' — ' . $b['label'], 'bal' => (float)$b['balance'], 'cur' => $cur], JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>Collect</button>
                     <?php if ($canApprove): ?><button type="button" class="btn btn-sm btn-outline" onclick="clearBal(<?= $b['id'] ?>)">Clear balance</button><?php endif; ?>
@@ -67,10 +67,10 @@ $justPaid = (int)($_GET['receipt'] ?? 0);
         <div class="card">
           <div class="card-header"><div class="card-title">Arrears Payments Received</div></div>
           <div class="table-wrapper"><table>
-            <thead><tr><th>ID</th><th>Date</th><th>Bill</th><th style="text-align:right;">Amount</th><th>Status</th><th></th></tr></thead>
+            <thead><tr><th>ID</th><th>Date</th><th>Bill</th><th class="num" style="text-align:right;">Amount</th><th>Status</th><th></th></tr></thead>
             <tbody><?php foreach ($collected as $p): ?>
               <tr><td>#<?= $p['id'] ?></td><td><?= date('M d, Y', strtotime($p['payment_date'] ?: $p['paid_at'])) ?></td><td><?= htmlspecialchars($p['label']) ?></td>
-                <td style="text-align:right;"><?= Finance::money($p['amount'], $p['currency'] ?: $def) ?></td><td><span class="badge <?= $p['status'] === 'active' ? 'badge-success' : 'badge-muted' ?>"><?= ucfirst($p['status']) ?></span></td>
+                <td class="num" style="text-align:right;"><?= Finance::money($p['amount'], $p['currency'] ?: $def) ?></td><td><span class="badge <?= $p['status'] === 'active' ? 'badge-success' : 'badge-muted' ?>"><?= ucfirst($p['status']) ?></span></td>
                 <td><?php if ($p['status'] === 'active'): ?><a href="<?= $base ?>/payments/<?= $p['id'] ?>/receipt" target="_blank" class="btn btn-sm btn-outline">Receipt</a><?php endif; ?></td></tr>
             <?php endforeach; ?></tbody>
           </table></div>

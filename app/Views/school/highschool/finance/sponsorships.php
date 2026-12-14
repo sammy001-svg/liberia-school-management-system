@@ -56,7 +56,7 @@ $activeSchemes = array_values(array_filter($schemes, fn($s) => (int)$s['is_activ
   <div class="card-header"><div class="card-title">Sponsored Children — <?= htmlspecialchars($year['name'] ?? '') ?> (<?= count($rows) ?>)</div></div>
   <div class="table-wrapper">
     <table>
-      <thead><tr><th>Student</th><th>Class</th><th>Scheme</th><th>Covers</th><th style="text-align:right;">Cover value</th><th style="text-align:right;">Sponsor paid</th><th style="text-align:right;">Sponsor owes</th><th>Status</th><th></th></tr></thead>
+      <thead><tr><th>Student</th><th>Class</th><th>Scheme</th><th>Covers</th><th class="num" style="text-align:right;">Cover value</th><th class="num" style="text-align:right;">Sponsor paid</th><th class="num" style="text-align:right;">Sponsor owes</th><th>Status</th><th></th></tr></thead>
       <tbody>
         <?php foreach ($rows as $r): ?>
           <tr style="<?= $r['status'] === 'ended' ? 'opacity:.55;' : '' ?>">
@@ -66,7 +66,7 @@ $activeSchemes = array_values(array_filter($schemes, fn($s) => (int)$s['is_activ
             <td><?= htmlspecialchars($r['scheme_name']) ?></td>
             <td><?= htmlspecialchars(Finance::coverLabel($r, $def)) ?></td>
             <?php foreach (['cover', 'paid', 'owing'] as $k): ?>
-              <td style="text-align:right;white-space:nowrap;<?= $k === 'owing' ? 'font-weight:600;' : '' ?>">
+              <td class="num" style="text-align:right;white-space:nowrap;<?= $k === 'owing' ? 'font-weight:600;' : '' ?>">
                 <?php foreach ($r['totals'] as $cur => $v): ?><div style="<?= $k === 'owing' && $v[$k] > 0.005 ? 'color:var(--danger);' : '' ?>"><?= Finance::money($v[$k], $cur) ?></div><?php endforeach; ?>
                 <?php if (!$r['totals']): ?>—<?php endif; ?>
               </td>
@@ -88,7 +88,7 @@ $activeSchemes = array_values(array_filter($schemes, fn($s) => (int)$s['is_activ
             </td>
           </tr>
         <?php endforeach; ?>
-        <?php if (!$rows): ?><tr><td colspan="9" style="text-align:center;color:var(--text-muted);padding:26px;">No children are sponsored for this year yet.</td></tr><?php endif; ?>
+        <?php if (!$rows): ?><tr><td colspan="9" style="padding:0;"><div class="empty-state"><div class="empty-state-icon">🤝</div><div class="empty-state-text">No children are sponsored for this year yet.<br><span style="font-size:12.5px;">Add a scheme first, then sponsor a child against it.</span></div></div></td></tr><?php endif; ?>
       </tbody>
     </table>
   </div>
