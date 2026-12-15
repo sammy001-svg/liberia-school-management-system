@@ -163,7 +163,7 @@ $base = $cfg['url'] . '/school/finance/billing';
       <input type="hidden" name="category" value="<?= $tab ?>">
       <div class="table-wrapper">
         <table class="bill-table">
-          <thead><tr><th style="min-width:230px;">Description</th><th style="width:130px;">Amount</th><th style="width:90px;">Currency</th><th style="width:150px;">Pay From</th><th style="width:150px;">Pay By</th><th style="width:200px;">Student Types</th><th style="width:60px;" title="Charge once per year">Once</th><th style="width:44px;"></th></tr></thead>
+          <thead><tr><th style="min-width:230px;">Description</th><th style="width:165px;" title="The line this bill reports under on the income statement">Revenue Account</th><th style="width:130px;">Amount</th><th style="width:90px;">Currency</th><th style="width:150px;">Pay From</th><th style="width:150px;">Pay By</th><th style="width:200px;">Student Types</th><th style="width:60px;" title="Charge once per year">Once</th><th style="width:44px;"></th></tr></thead>
           <tbody id="billRows">
             <?php foreach ($bills[$tab] as $i => $b): ?>
               <?php require __DIR__ . '/partials/bill_row.php'; ?>
@@ -182,7 +182,7 @@ $base = $cfg['url'] . '/school/finance/billing';
   </div>
 
   <template id="billRowTpl">
-    <?php $b = ['id' => '', 'description' => '', 'amount' => '', 'currency' => $finSettings['default_currency'], 'start_date' => '', 'end_date' => '', 'applies_all' => 1, 'type_ids' => [], 'once_per_year' => 0]; $i = '__I__'; ?>
+    <?php $b = ['id' => '', 'description' => '', 'amount' => '', 'currency' => $finSettings['default_currency'], 'start_date' => '', 'end_date' => '', 'applies_all' => 1, 'type_ids' => [], 'once_per_year' => 0, 'revenue_category_id' => 0]; $i = '__I__'; ?>
     <?php require __DIR__ . '/partials/bill_row.php'; ?>
   </template>
 <?php elseif ($year): ?>

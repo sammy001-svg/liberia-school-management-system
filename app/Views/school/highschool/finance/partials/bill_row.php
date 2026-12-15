@@ -1,10 +1,21 @@
-<?php // One editable bill row. Expects $b (bill), $i (row key), $types, $currencies. ?>
+<?php // One editable bill row. Expects $b (bill), $i (row key), $types, $currencies, $revenueAccounts. ?>
 <tr>
   <td>
     <input type="hidden" name="bills[<?= $i ?>][id]" value="<?= htmlspecialchars((string)$b['id']) ?>">
     <input type="text" name="bills[<?= $i ?>][description]" class="form-control" maxlength="150" value="<?= htmlspecialchars($b['description']) ?>" placeholder="e.g. Tuition: 2nd Installment" list="descList">
   </td>
-  <td><input type="number" name="bills[<?= $i ?>][amount]" class="form-control" min="0" step="0.01" value="<?= htmlspecialchars((string)$b['amount']) ?>" style="text-align:right;"></td>
+  <td>
+    <?php // Which revenue line this bill reports under. Left on "From the description"
+          // it is read from the bill's own name when saved, so "Tuition: 2nd Installment"
+          // files under Tuition without anybody choosing. ?>
+    <select name="bills[<?= $i ?>][revenue_category_id]" class="form-control">
+      <option value="">From the description</option>
+      <?php foreach ($revenueAccounts as $ra): ?>
+        <option value="<?= (int)$ra['id'] ?>" <?= (int)($b['revenue_category_id'] ?? 0) === (int)$ra['id'] ? 'selected' : '' ?>><?= htmlspecialchars($ra['name']) ?></option>
+      <?php endforeach; ?>
+    </select>
+  </td>
+  <td><input type="number" name="bills[<?= $i ?>][amount]" class="form-control num" min="0" step="0.01" value="<?= htmlspecialchars((string)$b['amount']) ?>"></td>
   <td>
     <select name="bills[<?= $i ?>][currency]" class="form-control">
       <?php foreach ($currencies as $cur): ?><option value="<?= $cur ?>" <?= $b['currency'] === $cur ? 'selected' : '' ?>><?= $cur ?></option><?php endforeach; ?>

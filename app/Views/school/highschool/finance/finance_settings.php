@@ -44,14 +44,40 @@
   <div style="margin-top:16px;"><button type="submit" class="btn btn-primary">Save Settings</button></div>
 </form>
 
-<?php foreach (['expense' => '🧾 Expense Categories', 'collection' => '💵 Collection Categories'] as $kind => $title): ?>
+<?php foreach (['revenue' => '📘 Revenue Accounts', 'expense' => '🧾 Expense Categories',
+               'collection' => '💵 Collection Categories'] as $kind => $title): ?>
 <div class="card mt-16" id="<?= $kind ?>" style="max-width:760px;">
   <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;"><div class="card-title"><?= $title ?></div>
-    <button type="button" class="btn btn-sm btn-outline" onclick="document.getElementById('merge_<?= $kind ?>').classList.add('open')">Merge Categories</button></div>
+    <button type="button" class="btn btn-sm btn-outline" onclick="document.getElementById('merge_<?= $kind ?>').classList.add('open')">Merge <?= $kind === 'revenue' ? 'Accounts' : 'Categories' ?></button></div>
   <form method="POST" action="<?= $base ?>/settings/categories">
     <input type="hidden" name="csrf_token" value="<?= $csrf ?>"><input type="hidden" name="kind" value="<?= $kind ?>">
     <div class="card-body">
-      <div class="form-hint" style="margin:0 0 12px;">Renaming a category renames it on every past entry too. Untick “In use” to hide it from the forms without touching history.</div>
+      <div class="form-hint" style="margin:0 0 12px;">
+        <?php if ($kind === 'revenue'): ?>
+          The revenue lines on the income statement. Each fee bill is billed against one of these, so
+          “Tuition: 1st Installment” and “Tuition: 2nd Installment” both report as Tuition, and the
+          installments appear in the notes instead. Renaming an account here renames it everywhere at
+          once — the bills follow it, because they point at the account rather than its name.
+        <?php else: ?>
+          Renaming a category renames it on every past entry too.
+        <?php endif; ?>
+        Untick &ldquo;In use&rdquo; to hide it from the forms without touching history.
+      </div>
+      <?php if ($kind === 'revenue' && !empty($unclassifiedBills)): ?>
+        <div class="alert alert-warning" style="font-size:12.5px;">
+          <strong><?= count($unclassifiedBills) ?> bill<?= count($unclassifiedBills) === 1 ? '' : 's' ?></strong>
+          <?= count($unclassifiedBills) === 1 ? 'has' : 'have' ?> no revenue account yet, so
+          <?= count($unclassifiedBills) === 1 ? 'it is' : 'they are' ?> grouped on the income statement as
+          &ldquo;Unclassified fees&rdquo;. Set each one&rsquo;s account under
+          <a href="<?= $base ?>/billing">Billing Setup</a>:
+          <div style="margin-top:6px;color:var(--text-muted);">
+            <?php foreach (array_slice($unclassifiedBills, 0, 8) as $b): ?>
+              <div><?= htmlspecialchars($b['description']) ?><?php if ($b['class_name']): ?> · <?= htmlspecialchars($b['class_name']) ?><?php endif; ?><?php if ($b['year_name']): ?> · <?= htmlspecialchars($b['year_name']) ?><?php endif; ?></div>
+            <?php endforeach; ?>
+            <?php if (count($unclassifiedBills) > 8): ?><div>… and <?= count($unclassifiedBills) - 8 ?> more</div><?php endif; ?>
+          </div>
+        </div>
+      <?php endif; ?>
       <div style="display:grid;grid-template-columns:1fr auto auto;gap:8px 12px;align-items:center;">
         <?php foreach ($cats[$kind] as $c): ?>
           <input type="text" name="cats[<?= $c['id'] ?>][name]" class="form-control" value="<?= htmlspecialchars($c['name']) ?>" maxlength="120">
@@ -60,9 +86,9 @@
         <?php endforeach; ?>
       </div>
       <div id="new_<?= $kind ?>" style="margin-top:10px;"></div>
-      <button type="button" class="btn btn-sm btn-outline" style="margin-top:8px;" onclick="document.getElementById('new_<?= $kind ?>').insertAdjacentHTML('beforeend','<input type=text name=new[] class=form-control style=margin-bottom:8px maxlength=120 placeholder=&quot;New category&quot;>')">＋ Add Category</button>
+      <button type="button" class="btn btn-sm btn-outline" style="margin-top:8px;" onclick="document.getElementById('new_<?= $kind ?>').insertAdjacentHTML('beforeend','<input type=text name=new[] class=form-control style=margin-bottom:8px maxlength=120 placeholder=&quot;New <?= $kind === 'revenue' ? 'revenue account' : 'category' ?>&quot;>')">＋ Add <?= $kind === 'revenue' ? 'Account' : 'Category' ?></button>
     </div>
-    <div style="padding:0 20px 18px;"><button type="submit" class="btn btn-primary">Save Categories</button></div>
+    <div style="padding:0 20px 18px;"><button type="submit" class="btn btn-primary">Save <?= $kind === 'revenue' ? 'Revenue Accounts' : 'Categories' ?></button></div>
   </form>
 </div>
 

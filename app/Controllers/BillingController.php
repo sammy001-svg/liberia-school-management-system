@@ -54,6 +54,10 @@ class BillingController extends FinanceBaseController {
             'pageTitle' => 'Billing Setup', 'year' => $year, 'years' => $this->years(), 'classes' => $classes,
             'class' => $class, 'bills' => $bills, 'types' => $types, 'typeNames' => $typeNames,
             'typeTotals' => $typeTotals, 'descriptions' => $descriptions, 'enrolled' => $enrolled,
+            // The revenue accounts a bill can report under on the income statement.
+            'revenueAccounts' => $this->db->fetchAll(
+                "SELECT id, name FROM finance_categories WHERE tenant_id=? AND kind='revenue' AND is_active=1 ORDER BY name",
+                [$this->tid]),
             'misplaced' => ['new' => self::misplaced($bills['new'], 'new', $bills['old']),
                             'old' => self::misplaced($bills['old'], 'old', $bills['new'])],
         ]);
@@ -165,6 +169,8 @@ class BillingController extends FinanceBaseController {
             $this->redirect('/school/finance/billing');
         }
         $validTypes = array_map('intval', array_column($this->studentTypes(false), 'id'));
+        $validRevenue = array_map('intval', array_column($this->db->fetchAll(
+            "SELECT id FROM finance_categories WHERE tenant_id=? AND kind='revenue'", [$this->tid]), 'id'));
         $rows = $_POST['bills'] ?? [];
         $keep = [];
         $errors = [];
@@ -182,13 +188,20 @@ class BillingController extends FinanceBaseController {
                 if ($start && $end && $end < $start) { $errors[] = "\"{$desc}\": the end date is before the start date."; continue; }
                 $typeIds = array_values(array_intersect(array_map('intval', (array)($r['types'] ?? [])), $validTypes));
                 $all = in_array('all', (array)($r['types'] ?? []), true) || !$typeIds ? 1 : 0;
-                $data = [mb_substr($desc, 0, 150), $amount, $this->currencyOrDefault($r['currency'] ?? null), $start, $end, $all, !empty($r['once_per_year']) ? 1 : 0, $i];
+                // The revenue account this bill reports under on the income statement. Left
+                // to the description when nobody picked one, so typing "Tuition: 3rd
+                // Installment" files itself under Tuition the way the seeded bills did.
+                $revId = (int)($r['revenue_category_id'] ?? 0);
+                if ($revId && !in_array($revId, $validRevenue, true)) { $revId = 0; }
+                if (!$revId) { $revId = $this->revenueAccountFor($desc); }
+
+                $data = [mb_substr($desc, 0, 150), $amount, $this->currencyOrDefault($r['currency'] ?? null), $start, $end, $all, !empty($r['once_per_year']) ? 1 : 0, $i, $revId ?: null];
                 $id = (int)($r['id'] ?? 0);
                 if ($id && $this->db->fetchOne("SELECT id FROM fee_bills WHERE id=? AND tenant_id=? AND academic_year_id=? AND class_id=? AND category=?", [$id, $this->tid, $yearId, $classId, $category])) {
-                    $this->db->execute("UPDATE fee_bills SET description=?, amount=?, currency=?, start_date=?, end_date=?, applies_all=?, once_per_year=?, sort_order=? WHERE id=?", array_merge($data, [$id]));
+                    $this->db->execute("UPDATE fee_bills SET description=?, amount=?, currency=?, start_date=?, end_date=?, applies_all=?, once_per_year=?, sort_order=?, revenue_category_id=? WHERE id=?", array_merge($data, [$id]));
                 } else {
-                    $id = (int)$this->db->insert("INSERT INTO fee_bills (description, amount, currency, start_date, end_date, applies_all, once_per_year, sort_order, tenant_id, academic_year_id, class_id, category)
-                                                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?)", array_merge($data, [$this->tid, $yearId, $classId, $category]));
+                    $id = (int)$this->db->insert("INSERT INTO fee_bills (description, amount, currency, start_date, end_date, applies_all, once_per_year, sort_order, revenue_category_id, tenant_id, academic_year_id, class_id, category)
+                                                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)", array_merge($data, [$this->tid, $yearId, $classId, $category]));
                 }
                 $this->db->execute("DELETE FROM fee_bill_types WHERE bill_id=?", [$id]);
                 if (!$all) {
@@ -213,6 +226,22 @@ class BillingController extends FinanceBaseController {
         }
         $this->flash('success', 'Billing saved' . ($synced ? " — {$synced} enrolled student(s) updated to the new bills." : '.'));
         $this->back($yearId, $classId, $category);
+    }
+
+    /**
+     * The revenue account id for a bill nobody assigned one to, found from its own
+     * name and created if the school has not used it before. Returns 0 when the
+     * name carries no account — a bill called only "2nd Installment" is left for a
+     * person to classify rather than filed under a guess.
+     */
+    private function revenueAccountFor(string $description): int {
+        $name = Finance::revenueAccountFromBill($description);
+        if ($name === null) { return 0; }
+        $this->db->execute("INSERT IGNORE INTO finance_categories (tenant_id,kind,name) VALUES (?,'revenue',?)",
+            [$this->tid, mb_substr($name, 0, 120)]);
+        $row = $this->db->fetchOne("SELECT id FROM finance_categories WHERE tenant_id=? AND kind='revenue' AND name=?",
+            [$this->tid, mb_substr($name, 0, 120)]);
+        return $row ? (int)$row['id'] : 0;
     }
 
     /** Copies one category (or the whole class) to other classes/categories in the same year. */

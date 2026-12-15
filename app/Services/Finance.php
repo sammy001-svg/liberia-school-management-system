@@ -23,7 +23,7 @@
 class Finance {
     public const CURRENCIES = ['LRD' => 'L$', 'USD' => 'US$'];
 
-    private const SCHEMA_VERSION = 6;
+    private const SCHEMA_VERSION = 7;
 
     public const DEFAULT_STUDENT_TYPES = [
         'Regular', 'Admin. Ward', 'Discount on Tuition', 'Full Scholarship', 'Partial Scholarship',
@@ -301,6 +301,22 @@ class Finance {
         foreach (['payments', 'incomes', 'expenses'] as $t) {
             self::addColumns($db, $t, ['account_id' => 'INT UNSIGNED DEFAULT NULL']);
         }
+
+        // ── Revenue accounts ──────────────────────────────────────────────
+        // An income statement lists revenue by what the money was for — tuition,
+        // registration, transport — not by when it was billed. "Tuition: 2nd
+        // Installment" is one revenue account collected on a schedule, and the
+        // schedule belongs in the notes rather than on the face of the statement.
+        // Expenses and extra collections already read off finance_categories;
+        // fee revenue was the one section still keyed on the bill description,
+        // so it listed each installment as though it were its own kind of income.
+        $catCols = self::columns($db, 'finance_categories');
+        if (isset($catCols['kind']) && !str_contains($catCols['kind'], "'revenue'")) {
+            $db->execute("ALTER TABLE finance_categories
+                MODIFY COLUMN kind ENUM('expense','collection','revenue') NOT NULL");
+        }
+        self::addColumns($db, 'fee_bills', ['revenue_category_id' => 'INT UNSIGNED DEFAULT NULL']);
+        self::seedRevenueAccounts($db);
 
         // Bills typed into the wrong list bill the wrong children: an "…Old Student" fee sitting
         // in the New Students list charges every new student for it. Put them where they belong
@@ -733,28 +749,147 @@ class Finance {
     }
 
     /**
-     * Income and expenses between two dates, per currency:
-     * ['LRD' => ['fees' => [desc => amt], 'arrears' => amt, 'collections' => [cat => amt], 'expenses' => [cat => amt], ...totals]]
+     * The revenue account a bill belongs to, read out of its own description.
+     *
+     * Billing Setup has always suggested "<account>: <installment>" — the
+     * placeholder on every bill row reads "e.g. Tuition: 2nd Installment" — so the
+     * account is usually already written down, just never stored anywhere a report
+     * could group by.
+     *
+     * Only a schedule phrase sitting at one end of the name is removed, and only
+     * when something is left over. Nothing in the middle is touched: a bill called
+     * "Tuition Term 1" keeps its name rather than being quietly turned into
+     * "Tuition". A name that is nothing but a schedule ("2nd Installment") has no
+     * account in it to find and returns null, so a person assigns it instead of a
+     * parser guessing.
+     */
+    public static function revenueAccountFromBill(string $description): ?string {
+        $d = trim(preg_replace('/\s+/u', ' ', $description) ?? '');
+        if ($d === '') { return null; }
+
+        // "Tuition: 2nd Installment" — everything before the first colon.
+        if (($i = mb_strpos($d, ':')) !== false) {
+            $head = trim(mb_substr($d, 0, $i));
+            if ($head !== '' && self::stripSchedule($head) !== '') { return $head; }
+        }
+
+        $left = self::stripSchedule($d);
+        return $left === '' ? null : $left;
+    }
+
+    /** Removes an installment phrase from either end of a bill name. */
+    private static function stripSchedule(string $d): string {
+        $ord  = '(?:\d{1,2}\s*(?:st|nd|rd|th)?|first|second|third|fourth|fifth|sixth|final|last)';
+        $word = '(?:installments?|instalments?|inst\.?)';
+        $sep  = '[\s\-–—:,·|\/]';
+        $patterns = [
+            '/' . $sep . '*' . $ord . '?' . $sep . '*' . $word . $sep . '*$/iu',  // "… 2nd Installment"
+            '/^' . $sep . '*' . $ord . '?' . $sep . '*' . $word . $sep . '*/iu',  // "2nd Installment …"
+        ];
+        foreach ($patterns as $re) {
+            $try = trim(preg_replace($re, '', $d) ?? $d);
+            if ($try !== '' && $try !== $d) { return trim($try, " \t-–—:,·|/"); }
+        }
+        // Nothing was stripped: either there is no schedule wording, or the name is
+        // nothing but schedule wording.
+        return preg_match('/^' . $sep . '*' . $ord . '?' . $sep . '*' . $word . $sep . '*$/iu', $d) ? '' : $d;
+    }
+
+    /**
+     * Gives every existing bill a revenue account, once, by reading its own name.
+     *
+     * A school that has been billing for years should not have to tag hundreds of
+     * bills by hand before its income statement reads correctly, so the accounts
+     * are created from the names already in use and assigned straight away. Bills
+     * whose names carry no account are left unassigned and show on the statement
+     * as "Unclassified fees" until somebody sets them, which is visible rather
+     * than silently wrong.
+     */
+    private static function seedRevenueAccounts(Database $db): void {
+        $bills = $db->fetchAll(
+            "SELECT id, tenant_id, description FROM fee_bills WHERE revenue_category_id IS NULL");
+        if (!$bills) { return; }
+
+        $ids = [];   // tenant => [lowercased name => category id]
+        foreach ($bills as $b) {
+            $name = self::revenueAccountFromBill((string)$b['description']);
+            if ($name === null) { continue; }
+            $tid = (int)$b['tenant_id'];
+            $key = mb_strtolower($name);
+            if (!isset($ids[$tid][$key])) {
+                $db->execute("INSERT IGNORE INTO finance_categories (tenant_id,kind,name) VALUES (?,'revenue',?)",
+                    [$tid, $name]);
+                $row = $db->fetchOne("SELECT id FROM finance_categories WHERE tenant_id=? AND kind='revenue' AND name=?",
+                    [$tid, $name]);
+                if (!$row) { continue; }
+                $ids[$tid][$key] = (int)$row['id'];
+            }
+            $db->execute("UPDATE fee_bills SET revenue_category_id=? WHERE id=?", [$ids[$tid][$key], $b['id']]);
+        }
+    }
+
+    /**
+     * Income and expenses between two dates, per currency.
+     *
+     * Revenue is keyed by revenue account, with the bills that make up each
+     * account kept beside it so the statement can carry its own notes:
+     *
+     *   ['LRD' => [
+     *       'fees'         => ['Tuition' => 50000.0, 'Registration' => 5000.0],
+     *       'feeNotes'     => ['Tuition' => ['Tuition: 1st Installment' => 25000.0,
+     *                                        'Tuition: 2nd Installment' => 25000.0]],
+     *       'arrears'      => 12000.0,
+     *       'arrearsNotes' => ['Tuition' => ['Tuition: 3rd Installment' => 12000.0]],
+     *       'collections'  => [category => amt],
+     *       'expenses'     => [category => amt],
+     *       'income' => 67000.0, 'expense' => 41000.0,
+     *   ]]
      */
     public static function profitAndLoss(Database $db, int $tid, string $from, string $to, ?int $classId = null): array {
         $def = self::settings($db, $tid)['default_currency'];
         $out = [];
         $bucket = function (string $cur) use (&$out) {
-            $out[$cur] ??= ['fees' => [], 'arrears' => 0.0, 'collections' => [], 'expenses' => [], 'income' => 0.0, 'expense' => 0.0];
+            $out[$cur] ??= ['fees' => [], 'feeNotes' => [], 'arrears' => 0.0, 'arrearsNotes' => [],
+                            'collections' => [], 'expenses' => [], 'income' => 0.0, 'expense' => 0.0];
             return $cur;
         };
         $classJoin = $classId ? " JOIN students s ON s.id=i.student_id AND s.class_id=" . (int)$classId : '';
+        // Revenue is grouped by the account the bill belongs to — what the money was
+        // for — while the bill's own description is kept alongside it as the detail
+        // behind that figure. The statement shows the accounts; the notes show the
+        // installments that make each one up.
+        //
+        // Invoices raised outside Billing Setup have no bill to read an account
+        // from: bus fees and store charges are recognised from their note, and
+        // anything else falls to "Unclassified fees" rather than inventing a line.
         foreach ($db->fetchAll(
             "SELECT COALESCE(p.currency, i.currency, ?) cur, p.is_arrears,
-                    COALESCE(i.description, fs.name, CASE WHEN i.notes LIKE 'Bus Fee%' THEN 'Bus Fees' WHEN i.notes LIKE 'School store%' THEN 'School Store' ELSE 'Other fees' END) label,
+                    COALESCE(rc.name, fs.name,
+                             CASE WHEN i.notes LIKE 'Bus Fee%' THEN 'Bus Fees'
+                                  WHEN i.notes LIKE 'School store%' THEN 'School Store'
+                                  ELSE 'Unclassified fees' END) account,
+                    COALESCE(i.description, fs.name, 'Not itemised') detail,
                     SUM(p.amount) amt
-             FROM payments p JOIN invoices i ON i.id=p.invoice_id LEFT JOIN fee_structures fs ON fs.id=i.fee_structure_id {$classJoin}
+             FROM payments p
+             JOIN invoices i ON i.id=p.invoice_id
+             LEFT JOIN fee_bills b ON b.id=i.fee_bill_id
+             LEFT JOIN finance_categories rc ON rc.id=b.revenue_category_id AND rc.kind='revenue'
+             LEFT JOIN fee_structures fs ON fs.id=i.fee_structure_id {$classJoin}
              WHERE p.tenant_id=? AND p.status='active' AND COALESCE(p.payment_date, DATE(p.paid_at)) BETWEEN ? AND ?
-             GROUP BY cur, p.is_arrears, label ORDER BY MIN(COALESCE(i.due_date, p.paid_at))", [$def, $tid, $from, $to]) as $r) {
+             GROUP BY cur, p.is_arrears, account, detail
+             ORDER BY account, MIN(COALESCE(i.due_date, p.paid_at))", [$def, $tid, $from, $to]) as $r) {
             $c = $bucket($r['cur']);
-            if ((int)$r['is_arrears']) { $out[$c]['arrears'] += (float)$r['amt']; }
-            else { $out[$c]['fees'][$r['label']] = ($out[$c]['fees'][$r['label']] ?? 0) + (float)$r['amt']; }
-            $out[$c]['income'] += (float)$r['amt'];
+            $amt = (float)$r['amt'];
+            $acc = $r['account'];
+            $det = $r['detail'];
+            if ((int)$r['is_arrears']) {
+                $out[$c]['arrears'] += $amt;
+                $out[$c]['arrearsNotes'][$acc][$det] = ($out[$c]['arrearsNotes'][$acc][$det] ?? 0) + $amt;
+            } else {
+                $out[$c]['fees'][$acc] = ($out[$c]['fees'][$acc] ?? 0) + $amt;
+                $out[$c]['feeNotes'][$acc][$det] = ($out[$c]['feeNotes'][$acc][$det] ?? 0) + $amt;
+            }
+            $out[$c]['income'] += $amt;
         }
         if (!$classId) {
             foreach ($db->fetchAll("SELECT COALESCE(currency, ?) cur, category, SUM(amount) amt FROM incomes
